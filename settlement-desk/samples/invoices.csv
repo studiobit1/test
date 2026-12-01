@@ -1,0 +1,7 @@
+송장ID,송금인,사업자번호,수취인,국가,지갑유형,상대사업자,지갑주소,코인,체인,금액,환율,목적,증빙
+INV-2026-1201,가람무역(주),000-00-00001,Mekong Weave Co. Ltd.,VN,vasp,Saigon Digital Pay (가상),9EEABDAJRrK1G2FFnKLkeicWeBSqeRj43CPdbixD76mR,USDC,solana,50000,1450,수입대금 지급,Y
+INV-2026-1202,한빛전자부품(주),000-00-00002,Luzon Harbor Trading Inc.,PH,vasp,Manila Coin Desk (가상),0x3524D9e9af303B6855e4A319Ebb88089B75697Ab,USDC,base,18400,1450,수입대금 지급,Y
+INV-2026-1203,가람무역(주),000-00-00001,Cascade Parts LLC,US,vasp,,TXCDDZBGT31aaB9RPVoCV4tZb1KNit3Tu5,USDT,tron,7200,1450,수입대금 지급,Y
+INV-2026-1204,동해식품(주),000-00-00003,Mekong Weave Co. Ltd.,VN,vasp,Saigon Digital Pay (가상),0xd96CA4ce97e32e0F5E06075244b859e502B7F1B4,USDG,ethereum,126000,1448,수입대금 지급,Y
+INV-2026-1205,한빛전자부품(주),000-00-00002,Luzon Harbor Trading Inc.,PH,vasp,Manila Coin Desk (가상),C9ttFN2XQ1wEco3CZXGpYB2DT9zdHB3aP8Z1fxqxs4mx,USDC,ethereum,3100,1450,수입대금 지급,
+INV-2026-1206,동해식품(주),000-00-00003,Harbor Nine Pte.,VN,self,,HMEBfRV1EjAUXA1kWwkDnhWRrXmKWZRXGzbsmcKs4jYe,USDC,solana,640,1450,샘플 대금,Y
