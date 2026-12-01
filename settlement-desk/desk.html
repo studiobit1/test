@@ -1,0 +1,243 @@
+<title>정산 데스크</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 레이아웃: 전표철. 위에 고정 탭, 아래에 한 장씩 넘기는 업무 화면. 상태는 도장 색(붉은 인주, 남색, 녹색)으로만 말한다. */
+:root{
+  --paper:#E8EEEB; --sheet:#F8FBF9; --ink:#15212C; --ink-2:#4F5F69;
+  --rule:#9FB8AE; --rule-soft:#D4E1DB; --seal:#BF2F2A; --seal-bg:rgba(191,47,42,.08);
+  --ok:#2E6A4D; --ok-bg:rgba(46,106,77,.10); --warn:#8A5D00; --warn-bg:rgba(138,93,0,.10);
+  --focus:#1F6FEB; --code-bg:#EEF3F0;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0F1E1D; --sheet:#162927; --ink:#E2ECE7; --ink-2:#9DB2AA;
+    --rule:#3E5B56; --rule-soft:#243C39; --seal:#FF6E61; --seal-bg:rgba(255,110,97,.12);
+    --ok:#7CCFA3; --ok-bg:rgba(124,207,163,.12); --warn:#F0C25A; --warn-bg:rgba(240,194,90,.12);
+    --focus:#71A7FF; --code-bg:#122321; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0F1E1D; --sheet:#162927; --ink:#E2ECE7; --ink-2:#9DB2AA;
+  --rule:#3E5B56; --rule-soft:#243C39; --seal:#FF6E61; --seal-bg:rgba(255,110,97,.12);
+  --ok:#7CCFA3; --ok-bg:rgba(124,207,163,.12); --warn:#F0C25A; --warn-bg:rgba(240,194,90,.12);
+  --focus:#71A7FF; --code-bg:#122321; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.mono{font-family:var(--mono);font-size:.86em;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding-block:20px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:1.5rem;font-weight:700;margin:0;letter-spacing:-.01em}
+.save{font-size:.8rem;color:var(--ink-2)}
+.lede{margin:0;color:var(--ink-2);max-width:62ch}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);display:flex;gap:2px;overflow-x:auto;border-bottom:1.5px solid var(--rule);scrollbar-width:none}
+nav.tabs button{font:inherit;padding:10px 12px;background:transparent;border:0;border-bottom:3px solid transparent;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--seal);font-weight:700}
+section.view{display:flex;flex-direction:column;gap:22px}
+h2{font-size:1rem;font-weight:700;margin:0}
+.block{display:flex;flex-direction:column;gap:10px;min-width:0}
+.hint{font-size:.86rem;color:var(--ink-2);margin:0;max-width:66ch}
+.banner{border:1.5px dashed var(--rule);border-radius:6px;padding:10px 12px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:.9rem}
+
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:3px double var(--rule)}
+@media (min-width:700px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stats div{padding:10px 12px 10px 0;border-bottom:1px solid var(--rule-soft)}
+.stats dt{font-size:.78rem;color:var(--ink-2)}
+.stats dd{margin:0;font-size:1.5rem;font-weight:700;line-height:1.3}
+.stats dd.bad{color:var(--seal)} .stats dd small{font-size:.8rem;font-weight:500;color:var(--ink-2)}
+
+.chip{display:inline-block;align-self:start;justify-self:start;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:4px;border:1.5px solid currentColor;white-space:nowrap;line-height:1.5}
+.chip.block{color:var(--seal);background:var(--seal-bg)} .chip.warn{color:var(--warn);background:var(--warn-bg)} .chip.pass{color:var(--ok);background:var(--ok-bg)}
+.chip.plain{color:var(--ink-2);border-color:var(--rule)}
+
+.todo{list-style:none;margin:0;padding:0;border-top:3px double var(--rule)}
+.todo li{border-bottom:1px solid var(--rule-soft)}
+.todo button{font:inherit;color:inherit;background:transparent;border:0;width:100%;text-align:left;padding:10px 0;display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;cursor:pointer}
+.todo .who{font-weight:600} .todo .what{display:block;color:var(--ink-2);font-size:.88rem}
+
+.cases{display:flex;flex-direction:column;gap:10px}
+details.case{background:var(--sheet);border:1.5px solid var(--rule);border-radius:6px;min-width:0}
+details.case summary{list-style:none;cursor:pointer;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+details.case summary::-webkit-details-marker{display:none}
+.case .id{font-weight:700} .case .sub{grid-column:2/-1;font-size:.84rem;color:var(--ink-2);overflow-wrap:anywhere}
+.case .amt{font-weight:700;white-space:nowrap}
+.case .body{padding:0 12px 12px;display:flex;flex-direction:column;gap:14px;border-top:3px double var(--rule)}
+.case .next{margin:12px 0 0;font-weight:600}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--rule-soft);font-size:.9rem}
+.checks .nm{font-weight:600} .checks .basis{display:block;font-size:.76rem;color:var(--ink-2)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:0;font-size:.9rem}
+.kv dt{color:var(--ink-2)} .kv dd{margin:0;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.sub-h{font-size:.84rem;font-weight:700;margin:0}
+
+label.f{font-size:.78rem;color:var(--ink-2);display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 140px}
+input,select,textarea{font:inherit;font-size:.92rem;padding:8px 10px;border:1.5px solid var(--rule);border-radius:6px;background:var(--sheet);color:var(--ink);width:100%;min-width:0}
+textarea{font-family:var(--mono);font-size:.8rem;line-height:1.5;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+button.b{font:inherit;font-size:.88rem;padding:8px 13px;border-radius:8px;border:1.5px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+button.b.main{background:var(--ink);color:var(--sheet);border-color:var(--ink);font-weight:700}
+button.b.danger{color:var(--seal);border-color:var(--seal)}
+button.b:disabled{opacity:.5;cursor:default}
+details.fold > summary{cursor:pointer;font-weight:600}
+details.fold > div{padding-top:12px;display:flex;flex-direction:column;gap:12px}
+
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--rule-soft);vertical-align:top}
+th{font-weight:600;color:var(--ink-2);font-size:.76rem;white-space:nowrap}
+td:first-child,td button{white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap}
+.empty{color:var(--ink-2);font-size:.9rem;margin:0}
+.msg{font-size:.84rem;color:var(--ink-2);margin:0;min-height:1.2em}
+.sheet-out{background:var(--sheet);border:1.5px solid var(--rule);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.sheet-out textarea{min-height:200px;background:var(--code-bg)}
+</style>
+
+<main class="wrap">
+  <header class="top">
+    <h1>정산 데스크</h1>
+    <span class="save" id="saveState" aria-live="polite">불러오는 중</span>
+  </header>
+  <p class="lede">스테이블코인 해외 송금 건을 넣으면 전송 전 점검, 견적, 온체인 대사, 외환 이전 보고 레코드까지 한 곳에서 처리합니다.</p>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-v="today">오늘</button>
+    <button role="tab" data-v="cases">송금 건</button>
+    <button role="tab" data-v="recon">대사</button>
+    <button role="tab" data-v="report">보고·산출물</button>
+    <button role="tab" data-v="plan">기획 도구</button>
+    <button role="tab" data-v="setup">설정</button>
+  </nav>
+
+  <div class="banner" id="sampleBanner" hidden>
+    <span>지금 보이는 송금 건은 가상의 예시입니다. 회사명과 주소는 실제가 아닙니다.</span>
+    <button class="b" id="clearSample" type="button">예시 지우고 시작</button>
+  </div>
+
+  <section class="view" id="v-today"></section>
+
+  <section class="view" id="v-cases" hidden>
+    <div class="block">
+      <h2>송금 건</h2>
+      <div class="cases" id="caseList"></div>
+    </div>
+    <details class="fold" id="addFold">
+      <summary>한 건 추가</summary>
+      <div>
+        <form id="addForm" class="grid" autocomplete="off">
+          <label class="f">송장 ID<input id="a-id" name="id" required></label>
+          <label class="f">송금인<input id="a-originator" name="originator"></label>
+          <label class="f">사업자번호<input id="a-biz" name="originatorBizNo"></label>
+          <label class="f">수취인<input id="a-beneficiary" name="beneficiary"></label>
+          <label class="f">수취 국가<select id="a-country" name="country"></select></label>
+          <label class="f">지갑 유형<select id="a-wallet" name="walletType"><option value="vasp">사업자 지갑</option><option value="self">개인지갑</option></select></label>
+          <label class="f">수취 사업자<input id="a-vasp" name="vasp"></label>
+          <label class="f">코인<select id="a-coin" name="coin"></select></label>
+          <label class="f">체인<select id="a-chain" name="chain"></select></label>
+          <label class="f">송장 금액(USD)<input id="a-amount" name="amountUsd" type="number" inputmode="decimal" min="0" step="0.01"></label>
+          <label class="f">환율(비우면 설정값)<input id="a-rate" name="rate" type="number" inputmode="decimal" min="0" step="0.01"></label>
+          <label class="f">거래 목적<input id="a-purpose" name="purpose" value="수입대금 지급"></label>
+          <label class="f" style="grid-column:1/-1">수취 주소<input id="a-address" name="address" class="mono" spellcheck="false"></label>
+          <label class="f">증빙 확인<select id="a-evidence" name="evidence"><option value="">아직</option><option value="Y">확인함</option></select></label>
+          <div class="row" style="grid-column:1/-1"><button class="b main" type="submit" id="addSubmit">추가하고 점검</button><span class="msg" id="addrLive"></span></div>
+        </form>
+      </div>
+    </details>
+    <details class="fold">
+      <summary>CSV로 여러 건 가져오기</summary>
+      <div>
+        <p class="hint">첫 줄은 열 이름입니다. 송장ID, 송금인, 사업자번호, 수취인, 국가, 지갑유형, 상대사업자, 지갑주소, 코인, 체인, 금액, 환율, 목적, 증빙. 엑셀에서 복사해 붙여도 됩니다.</p>
+        <textarea id="csvIn" rows="5" spellcheck="false" aria-label="송금 건 CSV"></textarea>
+        <div class="row"><input type="file" id="csvFile" accept=".csv,.tsv,.txt" style="flex:1 1 200px" aria-label="CSV 파일"><button class="b main" id="csvGo" type="button">가져오기</button></div>
+        <p class="msg" id="csvMsg" aria-live="polite"></p>
+      </div>
+    </details>
+  </section>
+
+  <section class="view" id="v-recon" hidden>
+    <div class="block">
+      <h2>온체인 전송 내역 대사</h2>
+      <p class="hint">탐색기나 수탁 시스템에서 내보낸 전송 내역을 붙여 넣습니다. 열 이름은 sig, amount, memo, time, to. 메모의 송장 ID로 먼저 맞추고, 메모가 없으면 수신 주소로 맞춥니다.</p>
+      <textarea id="txIn" rows="6" spellcheck="false" aria-label="전송 내역 CSV"></textarea>
+      <div class="row"><button class="b main" id="txGo" type="button">대사 실행</button><button class="b" id="txApply" type="button">일치한 전송을 건에 기록</button><button class="b" data-save="recon" type="button">대사 결과 CSV 저장</button></div>
+      <p class="msg" id="txMsg" aria-live="polite"></p>
+    </div>
+    <div class="block" id="reconOut"></div>
+  </section>
+
+  <section class="view" id="v-report" hidden>
+    <div class="block">
+      <h2>외환 이전 보고 레코드</h2>
+      <p class="hint">전송 한 건이 레코드 한 줄입니다. 보고 기한은 이전 완료 다음 날 오전 11시로 계산합니다. 보도된 편람안 기준이라 확정 서식이 나오면 열을 맞춰야 합니다.</p>
+      <div id="reportOut"></div>
+      <div class="row"><button class="b main" data-save="report" type="button">보고 레코드 CSV 저장</button><button class="b" data-save="journal" type="button">분개 CSV 저장</button><button class="b" id="markReported" type="button">지급 완료 건을 보고 완료로</button></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-plan" hidden>
+    <div class="block">
+      <h2>테스트 케이스 매트릭스</h2>
+      <p class="hint">지원 레일 전체에 예외 13종을 곱해 만듭니다. 기대결과는 설정 탭의 정책을 따라 바뀝니다.</p>
+      <div id="tcOut"></div>
+      <div class="row"><button class="b main" data-save="tests" type="button">테스트 케이스 CSV 저장</button><button class="b" data-copy="tests" type="button">표로 복사</button></div>
+    </div>
+    <div class="block">
+      <h2>정책 정의서 초안</h2>
+      <p class="hint">설정값에서 만든 마크다운입니다. 컨플루언스나 PRD에 붙여 다듬어 쓰세요.</p>
+      <div class="row"><button class="b main" data-copy="policy" type="button">복사</button><button class="b" data-save="policy" type="button">.md 저장</button><button class="b" data-show="policy" type="button">내용 보기</button></div>
+    </div>
+    <div class="block">
+      <h2>주소 빠른 확인</h2>
+      <div class="row"><label class="f" style="flex:0 1 150px">체인<select id="q-chain"></select></label><label class="f" style="flex:3 1 240px">주소<input id="q-addr" class="mono" spellcheck="false"></label></div>
+      <p class="msg" id="q-out" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="view" id="v-setup" hidden>
+    <div class="block">
+      <h2>정책</h2>
+      <div class="grid" id="setForm">
+        <label class="f">기본 환율(원/달러)<input id="s-rate" data-k="rate" type="number" inputmode="decimal" step="0.01"></label>
+        <label class="f">수수료(bp)<input id="s-fee" data-k="feeBp" type="number" inputmode="decimal"></label>
+        <label class="f">견적 유효시간(분)<input id="s-quote" data-k="quoteMin" type="number" inputmode="numeric"></label>
+        <label class="f">견적 초과 환차<select id="s-fx" data-k="fxOver"><option value="provider">제공자 부담</option><option value="customer">고객 재견적</option></select></label>
+        <label class="f">지급 시작 기준<select id="s-fin" data-k="finality"><option value="final">최종 확정 후</option><option value="fast">빠른 확인 후</option></select></label>
+        <label class="f">부분 입금<select id="s-partial" data-k="partial"><option value="topup">보충 후 일괄 지급</option><option value="prorata">도착분 먼저 지급</option></select></label>
+        <label class="f">지급 실패 환불<select id="s-refund" data-k="refund"><option value="krw">원화로 환불</option><option value="coin">코인 그대로</option></select></label>
+        <label class="f">트래블룰 기준(원)<input id="s-tr" data-k="travelRuleKrw" type="number" inputmode="numeric"></label>
+        <label class="f">건당 한도(USD)<input id="s-limit" data-k="singleLimitUsd" type="number" inputmode="numeric"></label>
+        <label class="f">대사 허용 오차(USD)<input id="s-tol" data-k="toleranceUsd" type="number" inputmode="decimal" step="0.01"></label>
+      </div>
+    </div>
+    <div class="block">
+      <h2>차단 목록과 고위험 국가</h2>
+      <label class="f">차단 주소(한 줄에 하나)<textarea id="s-block" rows="4" spellcheck="false"></textarea></label>
+      <div class="grid">
+        <label class="f">고위험 국가 코드(쉼표)<input id="s-risk"></label>
+        <label class="f">미신고 표시 코인(쉼표)<input id="s-unreg"></label>
+      </div>
+      <p class="hint">이 화면은 자체 목록만 대조합니다. 제재 목록 스크리닝과 실제 트래블룰 전송은 전문 솔루션 결과를 따릅니다.</p>
+    </div>
+    <div class="block">
+      <h2>백업</h2>
+      <div class="row"><button class="b" data-save="backup" type="button">전체 내보내기(.json)</button><input type="file" id="restoreFile" accept=".json" style="flex:1 1 200px" aria-label="백업 파일"><button class="b" id="restoreGo" type="button">불러오기</button></div>
+      <div class="row"><button class="b danger" id="wipe" type="button">모든 건 지우기</button><button class="b danger" id="wipeYes" type="button" hidden>정말 지우기</button></div>
+      <p class="msg" id="setMsg" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div class="sheet-out" id="outBox" hidden>
+    <div class="row" style="justify-content:space-between"><strong id="outTitle"></strong><button class="b" id="outClose" type="button">닫기</button></div>
+    <textarea id="outText" readonly spellcheck="false" aria-labelledby="outTitle"></textarea>
+  </div>
+</main>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
